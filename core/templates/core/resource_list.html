@@ -1,0 +1,130 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Dashboard - ValidityTracker{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-table me-2"></i>Resource Dashboard</span>
+                <a href="{% url 'resource-create' %}" class="btn btn-light btn-sm">
+                    <i class="fas fa-plus me-1"></i>Add New
+                </a>
+            </div>
+            <div class="card-body">
+                {% if resources %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">Title</th>
+                                <th scope="col">Start Date</th>
+                                <th scope="col">End Date</th>
+                                <th scope="col" class="text-center">Days Left</th>
+                                <th scope="col" class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for resource in resources %}
+                            <tr class="{% if resource.days_remaining < 0 %}row-expired{% elif resource.is_expiring_soon %}row-warning{% endif %}">
+                                <td>
+                                    <strong>{{ resource.title }}</strong>
+                                    {% if resource.description %}
+                                    <br><small class="text-muted">{{ resource.description|truncatewords:10 }}</small>
+                                    {% endif %}
+                                </td>
+                                <td>{{ resource.start_date|date:"M d, Y" }}</td>
+                                <td>{{ resource.end_date|date:"M d, Y" }}</td>
+                                <td class="text-center">
+                                    <span class="badge bg-{{ resource.status_color }} rounded-pill px-3 py-2">
+                                        {% if resource.days_remaining < 0 %}
+                                            <i class="fas fa-exclamation-triangle me-1"></i>Expired
+                                        {% elif resource.days_remaining == 0 %}
+                                            <i class="fas fa-clock me-1"></i>Today!
+                                        {% else %}
+                                            {{ resource.days_remaining }} day{{ resource.days_remaining|pluralize }}
+                                        {% endif %}
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <a href="{% url 'resource-update' resource.pk %}" 
+                                       class="btn btn-outline-primary action-btn me-1" 
+                                       title="Edit">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <a href="{% url 'resource-delete' resource.pk %}" 
+                                       class="btn btn-outline-danger action-btn" 
+                                       title="Delete">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-folder-open fa-4x text-muted mb-3"></i>
+                    <h5 class="text-muted">No resources found</h5>
+                    <p class="text-muted">Get started by adding your first resource to track.</p>
+                    <a href="{% url 'resource-create' %}" class="btn btn-primary">
+                        <i class="fas fa-plus-circle me-2"></i>Add Your First Resource
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if resources %}
+<div class="row mt-4">
+    <div class="col-md-4">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-black-50 mb-1">Valid</h6>
+                        <h3 class="mb-0">{{ resources|length }}</h3>
+                    </div>
+                    <i class="fas fa-check-circle fa-2x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-warning">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1" style="opacity: 0.7;">Expiring Soon</h6>
+                        <h3 class="mb-0">{{ expiring_count }}</h3>
+                    </div>
+                    <i class="fas fa-exclamation-circle fa-2x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-danger text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-white-50 mb-1">Expired</h6>
+                        <h3 class="mb-0">
+                            {% with expired_count=0 %}
+                            {% for r in resources %}{% if r.days_remaining < 0 %}{% with expired_count=expired_count|add:1 %}{% endwith %}{% endif %}{% endfor %}
+                            {{ expired_count }}
+                            {% endwith %}
+                        </h3>
+                    </div>
+                    <i class="fas fa-times-circle fa-2x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
